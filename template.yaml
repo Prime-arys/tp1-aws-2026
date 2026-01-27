@@ -9,6 +9,12 @@ Description: >
 Globals:
   Function:
     Timeout: 3
+    MemorySize: 128
+    Runtime: python3.14
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref EventsTable
+        BUCKET_NAME: !Ref ImagesBucket
 
 Resources:
   HelloWorldFunction:
@@ -19,12 +25,54 @@ Resources:
       Runtime: python3.14
       Architectures:
         - x86_64
+      Policies: 
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTable
+        - S3WritePolicy:
+            BucketName: !Ref ImagesBucket
       Events:
-        HelloWorld:
-          Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
+        ApiEvent:
+          Type: HttpApi
           Properties:
-            Path: /hello
-            Method: get
+            Path: /{proxy+} # Route proxy pour capturer toutes les requêtes, le traitement des routes se fait dans le code
+            Method: ANY
+
+  # Resource DynamoDB 
+  EventsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: eventId
+        Type: String # Clé primaire de type String (UUID)
+      ProvisionedThroughput: # Mode provisionné pour rester dans le Free Tier
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+
+  # Bucket S3 pour les images
+  ImagesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration: # Sécurité S3 stricte
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption: # Chiffrement côté serveur par défaut (sans gestion de clés KMS)
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration: # Règles de cycle de vie pour nettoyage automatique des images après 7 jours
+        Rules:
+          - Id: ExpireImages
+            Status: Enabled
+            ExpirationInDays: 7
+
+  HelloWorldLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${HelloWorldFunction}"
+      RetentionInDays: 7 # Nettoyage auto après 7 jours
+            
 
 Outputs:
   # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
@@ -32,7 +80,7 @@ Outputs:
   # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
   HelloWorldApi:
     Description: "API Gateway endpoint URL for Prod stage for Hello World function"
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/hello/"
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"
   HelloWorldFunction:
     Description: "Hello World Lambda Function ARN"
     Value: !GetAtt HelloWorldFunction.Arn
