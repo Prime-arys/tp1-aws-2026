@@ -1,5 +1,8 @@
 # tp1-aws-2026
 
+> ESGI - M1 AL - Serverless 2026
+> This project is intended to serve as a test project for AWS SAM (Serverless Application Model).
+
 This project contains source code and supporting files for a serverless application that you can deploy with the SAM CLI. It includes the following files and folders.
 
 - hello_world - Code for the application's Lambda function.
