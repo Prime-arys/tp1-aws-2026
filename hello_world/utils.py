@@ -14,6 +14,12 @@ def log_json(context, event, status_code, error=None):
     # On imprime le JSON (CloudWatch le captera)
     print(json.dumps(log_entry))
 
+def log_debug(msg: str):
+    """Log simple pour debug"""
+    log_entry = {
+        "message": msg
+    }
+    print(json.dumps(log_entry))
 
 
 def build_response(status_code, body):
