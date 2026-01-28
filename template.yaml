@@ -30,6 +30,8 @@ Resources:
             TableName: !Ref EventsTable
         - S3WritePolicy:
             BucketName: !Ref ImagesBucket
+        - S3ReadPolicy:
+            BucketName: !Ref ImagesBucket
       Events:
         ApiEvent:
           Type: HttpApi
