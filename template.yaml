@@ -28,9 +28,11 @@ Resources:
       Policies: 
         - DynamoDBCrudPolicy:
             TableName: !Ref EventsTable
-        - S3WritePolicy:
-            BucketName: !Ref ImagesBucket
-        - S3ReadPolicy:
+        # - S3WritePolicy:
+        #     BucketName: !Ref ImagesBucket
+        # - S3ReadPolicy:
+        #     BucketName: !Ref ImagesBucket
+        - S3CrudPolicy:
             BucketName: !Ref ImagesBucket
       Events:
         ApiEvent:

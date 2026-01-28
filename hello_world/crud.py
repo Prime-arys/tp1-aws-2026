@@ -103,6 +103,8 @@ def delete_event(event_id):
         # Récupérer l'item pour obtenir la clé de l'image
         res = table.get_item(Key={"eventId": event_id})
         item = res.get("Item", {})
+        if not item:
+            return build_response(404, {"message": "Event not found"})
         image_key = item.get("imageKey")
         if image_key:
             s3_client.delete_object(Bucket=BUCKET_NAME, Key=image_key)
